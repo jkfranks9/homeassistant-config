@@ -23,11 +23,11 @@
 
 # Cooking group
 - trigger:
+    # 1. Normal state trigger for energy sensors
     - entity_id:
         - sensor.kitchen_appliances_energy
         - sensor.microwave_energy
         - sensor.refrigerator_energy
-      
       <<: &cumulator_trigger
         trigger: state
         not_to:
@@ -39,35 +39,79 @@
           to_state_add: "{{ trigger.to_state.state }}"
           to_state_sub: 0
           trig_ent: "{{ trigger.to_state.object_id }}"
-  
+
+    # 2. Maintenance trigger (can be included in any sensor using &cumulator_sensor)
+    - &cumulator_fix_trigger
+      trigger: event
+      event_type: fix_cumulator_last_good
+      variables:
+        pass: "{{ false }}"
+        to_state_add: "skip"
+        to_state_sub: "skip"
+
   sensor:
     - name: All Cooking Energy
       unique_id: all_cooking_energy
-      
       <<: &cumulator_sensor
         icon: mdi:lightning-bolt
         device_class: energy
         unit_of_measurement: kWh
         state_class: total_increasing
-        
+
         state: >-
-          {% set current = this.state if this.state | is_number else this.attributes.get('last_good', {}).get('self', 0) %}
-          {% if to_state_add | is_number and to_state_sub | is_number %}
+          {% set current = (this.state if this.state | is_number else this.attributes.get('last_good', {}).get('self', 0)) | float(0) %}
+          {% set max_jump = 5.0 %}
+          {% if trigger.platform == 'event' and trigger.event.event_type == 'fix_cumulator_last_good' %}
+            {% set target = trigger.event.data.get('entity_id') %}
+            {% set set_keys = trigger.event.data.get('set_keys', {}) %}
+            {% if (not target or target == this.entity_id) and set_keys is mapping and 'self' in set_keys %}
+              {{ set_keys['self'] | float(current) | round(4) }}
+            {% else %}
+              {{ current | round(4) }}
+            {% endif %}
+          {% elif to_state_add | is_number and to_state_sub | is_number %}
             {% set to_state = to_state_add | float(0) - to_state_sub | float(0) %}
             {% set from_state = this.attributes.get('last_good', {}).get(trig_ent, to_state) | float(0) %}
-            {{ (current | float + to_state - from_state) | round(2) if (from_state | abs < to_state | abs < from_state | abs + 2) else current }}
+            {% if to_state >= 0 and from_state >= 0 and (from_state < to_state < from_state + max_jump) %}
+              {{ (current + to_state - from_state) | round(4) }}
+            {% else %}
+              {{ current | round(4) }}
+            {% endif %}
           {% else %}
-            {{ current }}
+            {{ current | round(4) }}
           {% endif %}
-        
+
         attributes:
           last_good: >-
-            {% set last_dict = this.attributes.get('last_good', {}) %}
-            {% if pass and to_state_add | is_number and to_state_sub | is_number %}
+            {% set last_dict = dict(this.attributes.get('last_good', {})) %}
+            {% set current = (this.state if this.state | is_number else last_dict.get('self', 0)) | float(0) %}
+            {% set max_jump = 5.0 %}
+            {% if trigger.platform == 'event' and trigger.event.event_type == 'fix_cumulator_last_good' %}
+              {% set target = trigger.event.data.get('entity_id') %}
+              {% if not target or target == this.entity_id %}
+                {% set raw_remove = trigger.event.data.get('remove_keys', []) %}
+                {% set remove_list = [raw_remove] if raw_remove is string else (raw_remove | list) %}
+                {% set ns = namespace(cleaned={}) %}
+                {% for k, v in last_dict.items() %}
+                  {% if k not in remove_list %}
+                    {% set ns.cleaned = dict(ns.cleaned, **{k: v}) %}
+                  {% endif %}
+                {% endfor %}
+                {% set set_data = trigger.event.data.get('set_keys', {}) %}
+                {% set last_dict = dict(ns.cleaned, **(set_data if set_data is mapping else {})) %}
+              {% endif %}
+            {% elif pass and to_state_add | is_number and to_state_sub | is_number %}
               {% set to_state = to_state_add | float(0) - to_state_sub | float(0) %}
-              {% set last_dict = dict(last_dict, **{trig_ent: to_state}) %}
+              {% set from_state = last_dict.get(trig_ent, to_state) | float(0) %}
+              {% if to_state >= 0 %}
+                {% if trig_ent not in last_dict %}
+                  {% set last_dict = dict(last_dict, **{trig_ent: to_state, 'self': current | round(4)}) %}
+                {% elif from_state < to_state < from_state + max_jump %}
+                  {% set new_val = (current + to_state - from_state) | round(4) %}
+                  {% set last_dict = dict(last_dict, **{trig_ent: to_state, 'self': new_val}) %}
+                {% endif %}
+              {% endif %}
             {% endif %}
-            {% set last_dict = dict(last_dict, **{'self': this.state | float(0)}) if this.state | is_number else last_dict %}
             {{ last_dict }}
 
 # Cleaning group
@@ -77,6 +121,8 @@
       entity_id:
         - sensor.kitchen_dishwasher_energy
         - sensor.washer_energy
+    
+    - *cumulator_fix_trigger
   
   sensor:
     - <<: *cumulator_sensor
@@ -95,6 +141,8 @@
         - sensor.subwoofer_back_energy
         - sensor.subwoofer_front_energy
         - sensor.theater_av_energy
+    
+    - *cumulator_fix_trigger
   
   sensor:
     - <<: *cumulator_sensor
@@ -130,6 +178,8 @@
         - sensor.studio_front_window_lamp_energy
         - sensor.studio_hall_ceiling_energy
         - sensor.studio_side_window_lamp_energy
+    
+    - *cumulator_fix_trigger
   
   sensor:
     - <<: *cumulator_sensor
@@ -147,6 +197,8 @@
         - sensor.outdoor_driveway_energy
         - sensor.outdoor_front_flood_energy
         - sensor.outdoor_front_porch_energy
+    
+    - *cumulator_fix_trigger
   
   sensor:
     - <<: *cumulator_sensor
@@ -170,6 +222,8 @@
         - sensor.theater_recessed_energy
         - sensor.theater_sconces_energy
         - sensor.theater_utility_ceiling_energy
+    
+    - *cumulator_fix_trigger
   
   sensor:
     - <<: *cumulator_sensor
@@ -185,6 +239,8 @@
         - sensor.downstairs_lights_energy
         - sensor.outdoor_lights_energy
         - sensor.upstairs_lights_energy
+    
+    - *cumulator_fix_trigger
   sensor:
     - <<: *cumulator_sensor
     
@@ -203,6 +259,8 @@
         - sensor.studio_fan_energy
         - sensor.theater_fan_energy
         - sensor.treadmill_fan_energy
+    
+    - *cumulator_fix_trigger
   
   sensor:
     - <<: *cumulator_sensor
@@ -216,6 +274,8 @@
     
       entity_id:
         - sensor.energy_mon_2_air_handler_energy
+    
+    - *cumulator_fix_trigger
   
   sensor:
     - <<: *cumulator_sensor
@@ -229,12 +289,16 @@
     
       entity_id:
         - sensor.ego_battery_charger_energy
+        - sensor.energy_mon_2_bed_bath_energy
+        - sensor.energy_mon_2_snack_bar_energy
         - sensor.energy_mon_2_theater_hall_energy
         - sensor.energy_mon_2_utility_1_energy
         - sensor.energy_mon_2_utility_2_energy
         #- sensor.office_plug_energy
         - sensor.toro_135_battery_charger_energy
         - sensor.treadmill_energy
+    
+    - *cumulator_fix_trigger
   
   sensor:
     - <<: *cumulator_sensor
