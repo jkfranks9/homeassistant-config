@@ -19,7 +19,7 @@ initialize_global_variables:
     - event: set_variable
       event_data:
         key: light_rooms
-        value: ['family_room', 'master_bedroom', 'office', 'penthouse', 'studio', 'theater']
+        value: ['family_room', 'master', 'office', 'penthouse', 'studio', 'theater']
     
     - event: set_variable
       event_data:
