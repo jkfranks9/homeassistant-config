@@ -42,6 +42,23 @@ wifi:
   ssid:     !secret wifi_ssid
   password: !secret wifi_password
 
+# Uncomment this section and add/remove/change the 'globals.set' values, to make one time changes
+# to the persistent global variables. This can be used to fix any old or incorrect energy totals if
+# needed. After making such a fix, comment this out again and rebuild, so the same corrections don't
+# get made again, thus causing incorrect values again.
+
+# esphome:
+  # # ... your existing esphome config ...
+  # on_boot:
+    # priority: -100 # Runs after globals are restored from flash
+    # then:
+      # - globals.set:
+          # id: bed_bath_energy_total
+          # value: '11.39'
+      # - globals.set:
+          # id: theater_hall_energy_total
+          # value: '261.8'
+
 # SPI is needed for the 6 channel energy monitor
 spi:
   clk_pin: 18
