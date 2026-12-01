@@ -70,8 +70,9 @@
               {{ current | round(4) }}
             {% endif %}
           {% elif to_state_add | is_number and to_state_sub | is_number %}
+            {% set last_dict = this.attributes.get('last_good', {}) %}
             {% set to_state = to_state_add | float(0) - to_state_sub | float(0) %}
-            {% set from_state = this.attributes.get('last_good', {}).get(trig_ent, to_state) | float(0) %}
+            {% set from_state = last_dict.get(trig_ent, 0) | float(0) %}
             {% if to_state >= 0 and from_state >= 0 and (from_state < to_state < from_state + max_jump) %}
               {{ (current + to_state - from_state) | round(4) }}
             {% else %}
@@ -102,14 +103,12 @@
               {% endif %}
             {% elif pass and to_state_add | is_number and to_state_sub | is_number %}
               {% set to_state = to_state_add | float(0) - to_state_sub | float(0) %}
-              {% set from_state = last_dict.get(trig_ent, to_state) | float(0) %}
-              {% if to_state >= 0 %}
-                {% if trig_ent not in last_dict %}
-                  {% set last_dict = dict(last_dict, **{trig_ent: to_state, 'self': current | round(4)}) %}
-                {% elif from_state < to_state < from_state + max_jump %}
-                  {% set new_val = (current + to_state - from_state) | round(4) %}
-                  {% set last_dict = dict(last_dict, **{trig_ent: to_state, 'self': new_val}) %}
-                {% endif %}
+              {% set from_state = last_dict.get(trig_ent, 0) | float(0) %}
+              {% if to_state >= 0 and from_state >= 0 and (from_state < to_state < from_state + max_jump) %}
+                {% set new_val = (current + to_state - from_state) | round(4) %}
+                {% set last_dict = dict(last_dict, **{trig_ent: to_state, 'self': new_val}) %}
+              {% elif trig_ent not in last_dict and to_state >= 0 %}
+                {% set last_dict = dict(last_dict, **{trig_ent: to_state, 'self': current | round(4)}) %}
               {% endif %}
             {% endif %}
             {{ last_dict }}
