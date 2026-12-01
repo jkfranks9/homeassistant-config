@@ -189,6 +189,9 @@ filters:
   homeassistant.components.tplink.entity:
     - "Device feature: Reboot (reboot) needs an entity description defined in HA"
   
+  homeassistant.components.unifi:
+    - "Error fetching UniFi FirewallPolicies data: TimeoutError"
+  
   homeassistant.components.update:
     - "Setup of update platform .* is taking over 10 seconds"
   
