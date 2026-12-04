@@ -1015,9 +1015,7 @@
       
       then:
         - variables:
-            last_treadmill: "{{ as_timestamp(states('sensor.treadmill_last_changed')) }}"
-            last_workout: "{{ as_timestamp(states('sensor.workout_last_changed')) }}"
-            exercise_type: "{{ iif(last_treadmill > last_workout, 'Workout', 'Treadmill') }}"
+            exercise_type: "{{ states('sensor.next_exercise_type') }}"
             current_minutes: "{{ states('input_number.mini_todo_available_minutes') | int(0) }}"
             exercise_minutes: "{{ iif(last_treadmill > last_workout, states('input_number.variables_workout_time') | int(0) + 10, states('input_number.default_treadmill_minutes') | int(0) + 10) }}"
                 
