@@ -26,6 +26,14 @@
       to: 'home'
       id: child
   
+  conditions:
+    
+    # Sometimes people can change to 'not_home' during the night, due to the whims of Android. Guard against that here.
+    # I'm assuming no one is actually arriving between bedtime and wakeup.
+    - condition: state
+      entity_id: input_boolean.nighttime
+      state: 'off'
+  
   actions:
     - variables:
         guest: "{{ entity_name(trigger.entity_id) }}"
@@ -99,6 +107,14 @@
         - person.skylar
       from: 'home'
       id: child
+  
+  conditions:
+    
+    # Sometimes people can change to 'not_home' during the night, due to the whims of Android. Guard against that here.
+    # I'm assuming no one is actually departing between bedtime and wakeup.
+    - condition: state
+      entity_id: input_boolean.nighttime
+      state: 'off'
   
   actions:
     - variables:
