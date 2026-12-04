@@ -140,17 +140,6 @@ media_player:
         data:
           entity_id: media_player.shield_tv_android
 
-#=================#
-#     Devices     #
-#=================#
-
-# Lutron Caseta hub
-lutron_caseta:
-  host:     !secret lutron_ip_addr
-  keyfile:  /ssl/lutron/caseta.key
-  certfile: /ssl/lutron/caseta.crt
-  ca_certs: /ssl/lutron/caseta-bridge.crt
-
 #=======================#
 #     Miscellaneous     #
 #=======================#
