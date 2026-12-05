@@ -19,7 +19,7 @@
   sensor:
     - name: Music Video Registry
       unique_id: music_video_registry
-      state: Videos
+      state: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
       
       attributes:
         videos: >
@@ -29,4 +29,38 @@
             {{ dict(current, **new) }}
           {% elif trigger.event.event_type == 'unregister_music_video' %}
             {{ dict(current.items() | rejectattr('0', 'eq', trigger.event.data.key)) }}
+          {% endif %}
+
+#---------------------------#
+#   -- Kodi Video List --   #
+#---------------------------#
+    
+# We have a dropdown (input select) that represents the list of Kodi movies. The dropdown is configured
+# with a single option named 'Select', because at least one option must be configured. But the list can
+# change dynamically via the Process All Kodi Movies Result script whenever movies are added to or removed 
+# from Kodi. This sensor is used to keep the most recent movie list, so we can restore it to the dropdown
+# when HA starts.
+
+- triggers:
+    - trigger: event
+      event_type: update_kodi_video_list
+  
+  sensor:
+    - name: Kodi Video List
+      unique_id: kodi_video_list
+      state: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+      
+      attributes:
+        
+        # Saves a list or dictionary from the event data, defaulting to the existing list on startup.
+        videos: >
+          {% set current = this.attributes.get('videos', []) %}
+          {% if trigger.event.data.action == 'add' %}
+            {{ current + [trigger.event.data.item] }}
+          {% elif trigger.event.data.action == 'remove' %}
+            {{ current | reject('eq', trigger.event.data.item) | list }}
+          {% elif trigger.event.data.action == 'restore' %}
+            {{ trigger.event.data.list }}
+          {% else %}
+            {{ current }}
           {% endif %}

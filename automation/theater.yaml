@@ -583,35 +583,45 @@
 #=================================#
  
 # We have an input select that represents the list of Kodi movies. This is dynamically set using the 
-# Process All Kodi Movies Result script. However, when HA restarts, the input select gets restored to the yaml value
+# Process All Kodi Movies Result script. However, when HA restarts, the input select gets restored to the YAML value
 # instead of the dynamically set value. So the dynamic list is restored on HA start, by Perform Startup Chores.
 
 # Save the feature movie name when a new movie is selected in the front end.
 # This is needed to restore the selected value in the corresponding list of movies on HA restart, because on restart
-# that gets restored to the single yaml value ('Select') instead of the list of movies that was dynamically set.
+# that gets restored to the single YAML value ('Select') instead of the list of movies that was dynamically set.
 - alias: Save Feature Movie Name
   id: save_feature_movie_name
   
   triggers:
+    
+    # Trigger only on state changes. The list of options (movies) can change dynamically but we want to
+    # ignore that here.
     - trigger: state
       entity_id: input_select.kodi_movies
+      to:
   
-  conditions:
-    - condition: state
-      entity_id: input_boolean.kodi_movie_list_restoration
-      state: 'off'
-    
-    - "{{ ( trigger.to_state.state ) != ( 'Select' ) and ( trigger.to_state.state ) != ( 'unknown' ) }}"
+  # Ignore changing to the static YAML value or 'unknown', which can/will happen on HA restart.
+  conditions: "{{ ( trigger.to_state.state ) != ( 'Select' ) and ( trigger.to_state.state ) != ( 'unknown' ) }}"
   
   actions:
+    
+    # During HA start, Perform Startup Chores restores the most recent movie list. It sets a boolean flag
+    # while this happens, so in the unlikely event we're trying to change the feature movie name at the same
+    # time, we need to wait until the restoration is complete. I don't expect this wait to ever timeout, so
+    # I'm just ignoring that.
+    - wait_template: "{{ is_state('input_boolean.kodi_movie_list_restoration', 'off') }}"
+      timeout:
+        seconds: 10
+        
     - action: system_log.write
       data:
         message: "Feature movie name changed to: '{{ trigger.to_state.state }}'"
         level: info
     
     - action: input_text.set_value
-      data_template:
+      target:
         entity_id: input_text.current_feature
+      data:
         value: "{{ ( trigger.to_state.state ) }}"
 
 #==============================#

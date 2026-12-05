@@ -21,11 +21,8 @@
     - action: shell_command.delete_junk_log_files 
     
     # We have an input select that represents the list of Kodi movies. This is dynamically set using the 
-    # Process All Kodi Movies Result script. However, when HA restarts, the input select gets restored to the yaml value
+    # Process All Kodi Movies Result script. However, when HA restarts, the input select gets restored to the YAML value
     # instead of the dynamically set value. So we restore the dynamic list on HA start.
-    #
-    # The actual list should exist in a file that was saved at Process All Kodi Movies Result time, and the feature
-    # movie name (input select state value) exists in input_text.current_feature.
     
     # Turn on a flag to prevent any other automations or scripts mucking with the feature movie name until
     # restoration is complete.
@@ -33,15 +30,16 @@
       data:
         entity_id: input_boolean.kodi_movie_list_restoration
     
-    # Call a pyscript module to restore the movie list.
-    - action: pyscript.restore_input_select_options
+    # Restore the movie list from the related template sensor.
+    - action: input_select.set_options
+      target:
+        entity_id: input_select.kodi_movies
       data:
-        entity: input_select.kodi_movies
-        file: '/config/all_movies_backup'
+        options: "{{ state_attr('sensor.kodi_video_list', 'videos') }}"
     
-    # Wait until the list is restored (state not equal to the static yaml value).
-    - wait_template: "{{ not is_state('input_select.kodi_movies', 'Select') }}"
-      timeout: '00:00:10'
+    # Brief delay before we change the selected option.
+    - delay: 
+        seconds: 1
     
     # Set the current feature movie as the selected option in the list.
     - action: input_select.select_option

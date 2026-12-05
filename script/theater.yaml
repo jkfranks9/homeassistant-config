@@ -1915,13 +1915,31 @@ process_all_kodi_movies_result:
           
           {{ ns.list | sort }}
     
-    # Call the python script to populate the input select.
-    - action: pyscript.save_input_select_options
+    # Update the dropdown movie list with the result from Kodi.
+    - action: input_select.set_options
+      target:
+        entity_id: input_select.kodi_movies
       data:
-        entity: input_select.kodi_movies
+        options: "{{ movie_list }}"
+    
+    # Also save the movie list in the template sensor.
+    - event: update_kodi_video_list
+      event_data:
+        action: restore
         list: "{{ movie_list }}"
-        file: '/config/all_movies_backup'
   
+    # It's unlikely but possible the current feature movie was removed from the list. If so, set the feature
+    # to the first entry on the list.
+    - if:
+        - "{{ not states('input_text.current_feature') in movie_list }}"
+      
+      then:
+        - action: input_text.set_value
+          target:
+            entity_id: input_text.current_feature
+          data:
+            value: "{{ movie_list[0] }}"
+    
     # Exit the Kodi application.
     - action: remote.send_command
       entity_id: remote.harmony_hub
