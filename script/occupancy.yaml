@@ -931,38 +931,11 @@ modify_penthouse:
                     - action: script.turn_off_fan_lights
                       data:
                         light_entity: [light.theater_fan]
-                
-                # Set up the penthouse lights if a child is sleeping upstairs.
-                # TODO: If needed, add physical night light to penthouse and operate it here.
-                - conditions: "{{ 'Skylar' in states('input_select.penthouse_guests') }}"
-              
-                  sequence:
-                    - action: scene.apply
-                      data:
-                        entities:
-                          light.penthouse_lights: 'off'
-                          light.theater_lights:   'off'
                           
             # Fan lights are not included in light groups. They operate in optimistic mode and therefore use a script.
             - action: script.turn_off_fan_lights
               data:
                 light_entity: [light.theater_fan]
-        
-        # Wakeup tasks.
-        - conditions: "{{ reason == 'wakeup' }}"
-          
-          sequence:
-    
-            # Turn off the upstairs night light if we turned it on at bedtime.
-            # The downstairs night lights (aka daytime lights) are turned off by an automation.
-            # Note that if it's still dark, we don't check this light again anywhere. Oh well.
-            - if:
-                - "{{ 'Skylar' in states('input_select.penthouse_guests') }}"
-              
-              then:    
-                - action: light.turn_off
-                  target:
-                    entity_id: light.penthouse_bath_vanity
 
 # Set a thermostat hold for the penthouse, that uses a unique temperature range for each family member.
 set_penthouse_thermostat_hold:
