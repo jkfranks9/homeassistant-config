@@ -1395,7 +1395,7 @@ process_master_bedroom_pico_remote_actions:
           - variables:
               domain: light
               name: master_bedroom_lamp
-              operation: toggle
+              operation: TEMPORARY
       
       #----- Off button -----#
       
@@ -1472,7 +1472,7 @@ process_studio_pico_remote_actions:
           - variables:
               domain: light
               name: master_bedroom_lamp
-              operation: toggle
+              operation: TEMPORARY
       
       #----- Off button -----#
       
