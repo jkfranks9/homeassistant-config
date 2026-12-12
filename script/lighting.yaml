@@ -53,9 +53,9 @@ turn_on_lights_per_conditions:
     
   sequence: 
     
-    # Turn on the light if the ambient light sensor is at or below the minimum.
+    # Turn on the light if the ambient light sensor is below the minimum.
     - if:
-        - "{{ states(lux_entity) | float(0) <= min_lux_value | float(0) }}"
+        - "{{ states(lux_entity) | float(0) < min_lux_value | float(0) }}"
     
       then:
         - if:
@@ -416,28 +416,28 @@ operate_preferred_studio_lights:
 #     Kitchen Lights     #
 #========================#
 
-turn_on_kitchen_lights:
-  alias: Turn On Kitchen Lights
+operate_kitchen_lights:
+  alias: Operate Kitchen Lights
+  
+  fields:
+    operation:
+      description: How to operate the lights.
+      selector:
+        select:
+          options:
+            - 'on_normal'
+            - 'on_bright'
+            - 'off'
   
   sequence:    
-    - action: light.turn_on
-      entity_id:
-        - light.kitchen_island
-        - light.kitchen_sink
-
-turn_on_bright_kitchen_lights:
-  alias: Turn On Bright Kitchen Lights
-  
-  sequence:    
-    - action: light.turn_on
-      entity_id: light.kitchen_lights
-
-turn_off_kitchen_lights:
-  alias: Turn Off Kitchen Lights
-  
-  sequence:    
-    - action: light.turn_off
-      entity_id: light.kitchen_lights
+    - variables:
+        normal_lights: ['light.kitchen_island', 'light.kitchen_sink']
+        selected_lights: "{{ iif(operation == 'on_normal', normal_lights, 'light.kitchen_lights') }}"
+        oper: "{{ iif(operation == 'off', 'off', 'on') }}"
+    
+    - action: light.turn_{{ oper }}
+      target:
+        entity_id: "{{ selected_lights }}"
 
 #====================#
 #     Fan Lights     #

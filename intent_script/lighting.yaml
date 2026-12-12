@@ -4,15 +4,21 @@
 
 KitchenBright:
   action:
-    - action: script.turn_on_bright_kitchen_lights
+    - action: script.operate_kitchen_lights
+      data:
+        operation: 'on_bright'
 
 KitchenOff:
   action:
-    - action: script.turn_off_kitchen_lights
+    - action: script.operate_kitchen_lights
+      data:
+        operation: 'off'
 
 KitchenOn:
   action:
-    - action: script.turn_on_kitchen_lights
+    - action: script.operate_kitchen_lights
+      data:
+        operation: 'on_normal'
 
 LightsOut:
   action:
