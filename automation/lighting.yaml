@@ -35,7 +35,7 @@
         - "{{ is_state_attr('sun.sun', 'rising', false) and is_state('sun.sun', 'above_horizon') }}"
       
       then:
-        - action: automation.turn_{{ iif(toggle_operation == 'on' and is_state('input_boolean.christmas_family_room_lamp', 'off'), 'off', 'on') }}
+        - action: automation.turn_{{ iif(toggle_operation == 'on' and is_state('input_boolean.family_room_lamp', 'off'), 'off', 'on') }}
           entity_id: automation.control_family_room_lamp
         
         - action: automation.turn_{{ iif(toggle_operation == 'on', 'on', 'off') }}
@@ -66,7 +66,7 @@
       then:
         - if:
             - condition: state
-              entity_id: input_boolean.christmas_family_room_lamp
+              entity_id: input_boolean.family_room_lamp
               state: 'off'
           
           then:
@@ -919,7 +919,7 @@
         
         - if:
             - condition: state
-              entity_id: input_boolean.christmas_family_room_lamp
+              entity_id: input_boolean.family_room_lamp
               state: 'off'
           
           then:
