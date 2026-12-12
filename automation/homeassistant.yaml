@@ -1015,7 +1015,8 @@
         - variables:
             exercise_type: "{{ states('sensor.next_exercise_type') }}"
             current_minutes: "{{ states('input_number.mini_todo_available_minutes') | int(0) }}"
-            exercise_minutes: "{{ iif(last_treadmill > last_workout, states('input_number.variables_workout_time') | int(0) + 10, states('input_number.default_treadmill_minutes') | int(0) + 10) }}"
+            exercise_minutes: "{{ iif(as_timestamp(states('sensor.treadmill_last_changed')) > as_timestamp(states('sensor.workout_last_changed')), 
+                                  states('input_number.variables_workout_time') | int(0) + 10, states('input_number.default_treadmill_minutes') | int(0) + 10) }}"
                 
         # Subtract the exercise time for this event from the current available time.
         - action: input_number.set_value
@@ -1169,7 +1170,12 @@
           target:
             entity_id: counter.unifi_integration_errors
 
-# Reload Ecovacs if it goes unavailable.
+# Reload Ecovacs if it goes unavailable. There are cases where the reload won't work, in particular if we're 
+# having network problems. So we start a several minute timer to check the vacuum status again, and reload again
+# if needed. We only retry this operation for a fixed amount of time. If we still have problems, we issue a
+# persistent notification.
+
+# Handle any vacuum entity going unavailable for 30 seconds.
 - alias: Reload Ecovacs Integration
   id: reload_ecovacs_integration
   
@@ -1185,9 +1191,104 @@
         seconds: 30
   
   actions:
+    
+    # Reload the integration.
     - action: homeassistant.reload_config_entry
       data:
         entry_id: 01KKYJDRQPPRE5Z0JWQS11SEW1
+    
+    # Cancel a running or paused reload timer first if needed. We never pause it, but I feel safer checking it anyway.
+    - if:
+        - "{{ not is_state('timer.vacuum_reload', 'idle') }}"
+      
+      then:
+        - action: timer.cancel
+          target:
+            entity_id: timer.vacuum_reload
+    
+    # Reset the reload retry count.
+    - action: counter.reset
+      target:
+        entity_id: counter.vacuum_reload
+    
+    # Start the reload timer.
+    - action: timer.start
+      target:
+        entity_id: timer.vacuum_reload
+
+# Handle the reload timer expiration.
+- alias: Handle Ecovacs Reload Timer Expiration
+  id: handle_ecovacs_reload_timer_expiration
+  
+  triggers:
+    - trigger: timer.finished
+      target:
+        entity_id: timer.vacuum_reload
+  
+  conditions:
+    
+    # Continue if any vacuum entity has been unavailable for at least 30 seconds. If none are, then we're good.
+    - or:
+      - condition: state
+        entity_id: vacuum.penthouse_deebot
+        state: unavailable
+        for:
+          seconds: 30
+      
+      - condition: state
+        entity_id: sensor.penthouse_deebot_filter_lifespan
+        state: unavailable
+        for:
+          seconds: 30
+      
+      - condition: state
+        entity_id: sensor.penthouse_deebot_main_brush_lifespan
+        state: unavailable
+        for:
+          seconds: 30
+      
+      - condition: state
+        entity_id: sensor.penthouse_deebot_side_brush_lifespan
+        state: unavailable
+        for:
+          seconds: 30
+      
+  actions:
+    
+    # Increment the retry counter. It was reset by Reload Ecovacs Integration before starting the timer for 
+    # the first time.
+    - action: counter.increment
+      target:
+        entity_id: counter.vacuum_reload
+    
+    # We only retry for a fixed amount of time, which is the configured timer value times the retry count.
+    # For example: timer is configured for 5 minutes and the retry count is 12 -> retry for 1 hour.
+    - if:
+        - condition: numeric_state
+          entity_id: counter.vacuum_reload
+          below: input_number.vacuum_reload_retry_count
+      
+      then:
+    
+        # Reload the integration again.
+        - action: homeassistant.reload_config_entry
+          data:
+            entry_id: 01KKYJDRQPPRE5Z0JWQS11SEW1
+        
+        # Restart the reload timer.
+        - action: timer.start
+          target:
+            entity_id: timer.vacuum_reload
+      
+      # Retry count exceeded so give up and issue a persistent notification.
+      else:
+        - action: script.send_notification
+          data:
+            destination:
+              - persistent
+            title: Vacuum Problem
+            message: Ecovacs Deebot problem detected; unable to resolve after several retries.
+            notification_id: vacuum_problem
 
 #=====================#
 #     ISP Outages     #
