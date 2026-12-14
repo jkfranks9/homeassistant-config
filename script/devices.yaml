@@ -1106,36 +1106,6 @@ process_studio_4_way_button_actions:
                 target:
                   entity_id: light.studio_front_window_lamp
       
-      # Triple push
-      - conditions: "{{ button == 1 and action == 'triple' }}"
-        
-        sequence:
-            
-          # The front window lamp doubles as a normal light or a night light. This action is to toggle the night light,
-          # so we need to turn it on (as night) if it's currently off or if it's currently in normal mode. If it's currently
-          # in night mode, we want to turn it off.
-          - if:
-              - "{{ is_state('light.studio_front_window_lamp', 'off') or state_attr('light.studio_front_window_lamp', 'brightness') | int(0) > 100 }}"
-              
-            then:
-              - action: script.turn_on_studio_front_window_lamp
-                data:
-                  profile: night
-              
-            else:
-              - action: light.turn_off
-                target:
-                  entity_id: light.studio_front_window_lamp
-      
-      # Long push
-      - conditions: "{{ button == 1 and action == 'long' }}"
-        
-        sequence:
-          - variables:
-              domain: light
-              name: studio_hall_ceiling
-              operation: toggle
-      
       #----- Button 2 -----#
       
       # Single push
@@ -1253,18 +1223,13 @@ process_studio_4_way_button_actions:
         # Implementation for all actions that just set variables above.
         - choose:
         
-          # Toggle a light. Note that we specify full brightness. The only lights that are toggled here
-          # are the side window lamp (which doesn't support brightness), and the hall ceiling light. For the
-          # latter it makes sense to turn it fully on, because we have a mechanism (button 2 single push) to
-          # operate it as a night light. I don't really like this, but oh well.
+          # Toggle a light. The only light that is toggled here is the side window lamp, which is currently a dumb bulb.
           - conditions: "{{ operation == 'toggle' }}"
               
             sequence:
               - action: light.toggle
                 target:
                   entity_id: "{{ domain ~ '.' ~ name }}"
-                data:
-                  brightness_pct: 100
             
           # Select a lighting preference.
           - conditions: "{{ operation == 'select_preference' }}"
