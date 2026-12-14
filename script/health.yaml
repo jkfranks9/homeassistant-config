@@ -160,8 +160,18 @@ register_exercise_metrics:
               {% set non_steps_recordable = daily_time >= recordable_exercise_minimum_time %}
               {% set steps_recordable = states('input_number.steps_daily') | int(0) >= state_attr('sensor.variables', 'variables').steps_daily_goal | int(0) %}
               {{ not_today or (toggle_state == 'off' and iif(exercise_type != steps, non_steps_recordable == true, steps_recordable == true)) }}
-        
             
+        # Log the metrics, so I have a record of activity for each month (the log is backed up on the first of each
+        # month, which starts a new log file).
+        - variables:
+            log_timestamp: "{{ iif(exercise_type == 'other', as_timestamp(effective_date_str), as_timestamp(now())) }}"
+        
+        - action: notify.send_message
+          target:
+            entity_id: notify.exercise_activity
+          data:
+            message: "{{ log_timestamp | timestamp_custom('%b %d %Y %X') ~ ': Exercise type: ' ~ type_str ~ ' ' ~ metric_str ~ ' ' ~ metric_val ~ ', calories: ' ~ daily_calories }}"
+        
         # Record this exercise if it meets the requirements.
         - if:
             - "{{ recordable == true }}"
@@ -179,17 +189,6 @@ register_exercise_metrics:
             - action: input_boolean.turn_on
               target:
                 entity_id: input_boolean.exercise_recordable
-            
-            # Log the metrics, so I have a record of activity for each month (the log is backed up on the first of each
-            # month, which starts a new log file).
-            - variables:
-                log_timestamp: "{{ iif(exercise_type == 'other', as_timestamp(effective_date_str), as_timestamp(now())) }}"
-            
-            - action: notify.send_message
-              target:
-                entity_id: notify.exercise_activity
-              data:
-                message: "{{ log_timestamp | timestamp_custom('%b %d %Y %X') ~ ': Exercise type: ' ~ type_str ~ ' ' ~ metric_str ~ ' ' ~ metric_val ~ ', calories: ' ~ daily_calories }}"
       
       # Invalid exercise type, log it.
       else:

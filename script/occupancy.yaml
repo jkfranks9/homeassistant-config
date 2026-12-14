@@ -680,7 +680,7 @@ modify_master:
               light.master_bath_shower:    'off'
               light.master_bath_vanity:    'on'
     
-        # PLACE HOLDER
+        # NOTE:
         # I intend to someday add a ceiling fan to the master bedroom.
         # Fan lights are not included in light groups. They operate in optimistic mode and therefore use a script.
         # - action: script.turn_off_fan_lights
@@ -760,7 +760,7 @@ modify_studio:
                     operation: 'off'
                     profile: normal
         
-                # PLACE HOLDER
+                # NOTE:
                 # I intend to someday add a ceiling fan to the studio bedroom.
                 # Fan lights are not included in light groups. They operate in optimistic mode and therefore use a script.
                 # - action: script.turn_off_fan_lights
@@ -780,7 +780,7 @@ modify_studio:
                     - action: light.turn_off
                       entity_id: light.studio_lights
     
-                    # PLACE HOLDER
+                    # NOTE:
                     # I intend to someday add a ceiling fan to the studio bedroom.
                     # Fan lights are not included in light groups. They operate in optimistic mode and therefore use a script.
                     # - action: script.turn_off_fan_lights
