@@ -60,10 +60,6 @@ include:
 
   entities:
     
-    # TEMPORARY
-    - sensor.projector_power
-    - input_boolean.projector_active
-    
     - binary_sensor.adults_home
     - binary_sensor.astronomy_friendly
     - binary_sensor.children_home
