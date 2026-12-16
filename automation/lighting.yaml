@@ -46,15 +46,15 @@
 
   triggers:
     
-    # Trigger on the sun state only, which happens at sunrise and sunset.
-    - trigger: state
-      entity_id: sun.sun
-      to:
+    # Trigger on sunrise and sunset.
+    - trigger: sun.sunrise
     
-    # Trigger on the rising attribute, which happens at solar noon/midnight.
-    - trigger: state
-      entity_id: sun.sun
-      attribute: rising
+    - trigger: sun.sunset
+    
+    # Trigger on solar noon and midnight.
+    - trigger: sun.solar_noon
+    
+    - trigger: sun.solar_midnight
   
   actions:
     - if:
@@ -321,9 +321,7 @@
       entity_id: input_boolean.nighttime
       to: 'off'
     
-    - trigger: state
-      entity_id: sun.sun
-      to: below_horizon
+    - trigger: sun.sunset
     
     - trigger: homeassistant
       event: start
@@ -337,9 +335,7 @@
       entity_id: input_boolean.nighttime
       state: 'off'
     
-    - condition: state
-      entity_id: sun.sun
-      state: below_horizon
+    - condition: sun.is_set
   
   actions:
     - delay: 

@@ -372,10 +372,7 @@
       id: jon_left
     
     # The sun goes to bed.
-    - trigger: state
-      entity_id: sun.sun
-      from: 'above_horizon'
-      to: 'below_horizon'
+    - trigger: sun.dusk
       id: sunset
     
     # In case HA was rebooting when one of the above triggers would have happened.
@@ -390,9 +387,7 @@
         entity_id: person.jon
         state: 'not_home'
       
-      - condition: state
-        entity_id: sun.sun
-        state: 'below_horizon'
+      - condition: sun.is_set
   
   actions:
     - delay: 

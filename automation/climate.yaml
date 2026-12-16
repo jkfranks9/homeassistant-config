@@ -246,8 +246,7 @@
   id: calculate_astronomical_condition
   
   triggers:
-    - trigger: sun
-      event: sunset
+    - trigger: sun.sunset
 
   actions:   
     

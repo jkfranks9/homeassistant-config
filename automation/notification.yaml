@@ -1434,11 +1434,7 @@
       id: sleepy
     
     # Trigger at midnight (used in the condition below to detect an extended away).
-    - trigger: state
-      entity_id: sun.sun
-      attribute: rising
-      from: 'false'
-      to: 'true'
+    - trigger: sun.solar_midnight
       id: midnight
   
   conditions: "{{ trigger.id == 'sleepy' or is_state('input_boolean.extended_away_mode', 'on') }}"

@@ -68,9 +68,7 @@
         # If sunset has already occurred, turn on some outdoor lights.
         # Also, start a timer to close the garage and turn off the lights after a short period of time.
         - if:
-            - condition: sun
-              after: sunset
-              before: sunrise
+            - condition: sun.is_set
         
           then:
             - action: light.turn_on
