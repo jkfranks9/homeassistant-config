@@ -307,8 +307,9 @@ bedtime:
     - action: script.turn_on
       entity_id: script.lock_pc
         
-    # Turn off certain plugs. These are plugs that are turned on only when needed.
-    - action: switch.turn_off
+    # Turn off certain devices, mainly plugs that are turned on only when needed. These are mixed domains,
+    # so use the generic HA turn off.
+    - action: homeassistant.turn_off
       target:
         entity_id: "{{ label_entities('sleeping_or_away_off') }}"
     

@@ -900,6 +900,103 @@ perform_post_open_tasks:
       then:    
         - action: script.disable_family_room_av
 
+#========================#
+#     Theater Reset      #
+#========================#
+
+# This cleans up the theater if things get out of sync. This has a lot in common with Close Cinema, but is
+# different enough to warrant its own script. It's run using a dashboard button.
+reset_theater:
+  alias: Reset Theater
+    
+  sequence:
+    
+    # Reset control toggles.
+    - action: input_boolean.turn_off
+      target:
+        entity_id:
+          - input_boolean.cinema_harmony_initiation
+          - input_boolean.kodi_activated
+          - input_boolean.kodi_video_call_error
+          - input_boolean.projector_active
+          - input_boolean.projector_error_handling
+          - input_boolean.theater_open
+    
+    # Cancel running timers.
+    - if:
+        - condition: timer.is_active
+          target:
+            entity_id: timer.cinema_usage_delay
+      
+      then:
+        - action: timer.cancel
+          target:
+            entity_id: timer.cinema_usage_delay
+    - if:
+        - condition: timer.is_active
+          target:
+            entity_id: timer.post_open_min_delay
+      
+      then:
+        - action: timer.cancel
+          target:
+            entity_id: timer.post_open_min_delay
+    - if:
+        - condition: timer.is_active
+          target:
+            entity_id: timer.projector_status
+      
+      then:
+        - action: timer.cancel
+          target:
+            entity_id: timer.projector_status
+    
+    # Make sure devices are off. Note that turning off the receiver also turns off most source devices,
+    # such as the blu-ray player.
+    - action: media_player.turn_off
+      target:
+        entity_id:
+          - media_player.epson_projector
+          - media_player.marantz_receiver
+          - media_player.shield_tv_adb
+    
+    # Set the usage control timestamp.
+    - action: input_datetime.set_datetime
+      target:
+        entity_id: input_datetime.cinema_usage_control
+      data_template:
+        datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+    
+    # If the penthouse is not occupied, set the upstairs Ecobee to away or sleep mode, depending on the time of day.
+    - if:
+        - condition: state
+          entity_id: binary_sensor.penthouse_occupied
+          state: 'off'
+        
+      then:
+        - variables:
+            
+            # Pick the right preset mode depending on the time.
+            preset_mode: >
+              {% set tod = states('sensor.time') %}
+              {% set hour = tod.split(':')[0] | int(0) %}
+              {% set minute = tod.split(':')[1] | int(0) %}
+              {% set minutes = (hour * 60) + minute %}
+              {{ iif(minutes >= 1110 or minutes <= 420, 'sleep', 'away') }}
+            
+        - action: script.set_thermostat_preset
+          data:
+            thermostat_entity: climate.upstairs
+            preset: "{{ preset_mode }}"
+    
+    # Turn off theater lights.
+    - action: script.set_theater_dark
+    
+    # Turn off some downstairs lights.
+    - action: script.change_downstairs_lighting
+      data:
+        operation: post_close
+
 #=========================#
 #     Volume Control      #
 #=========================#
@@ -1203,10 +1300,33 @@ change_downstairs_lighting:
     - variables:
         turn_on: "{{ operation in ['activation', 'break', 'close'] }}"
         test_lights: "{{ iif(is_state('input_boolean.christmas_mode', 'off'), 'light.family_room_lamp', 'light.all_christmas_lights') }}"
-        ambient_min: "{{ states('input_number.family_room_ambient_min') | float(0) }}"
-        ambient_value: "{{ states('sensor.downstairs_sensor_ambient_light') | float(0) }}"
+        test_ambient_min: "{{ states('input_number.family_room_ambient_min') | float(0) }}"
+        test_ambient_value: "{{ states('sensor.downstairs_sensor_ambient_light') | float(0) }}"
+        
+        # Light groups for different operations.
         activation_lights: "{{ ['light.family_room_stairway', 'light.kitchen_island'] }}"
         non_activation_lights: "{{ ['light.office_lamp', 'light.family_room_lamp', 'light.studio_hall_ceiling'] + activation_lights }}"
+        
+        # Details for each light in the above groups to be turned on.
+        #
+        # 1) light entity
+        # 2) light sensor entity
+        # 3) minimum ambient lux level
+        # 4) brightness percentage (if supported; ignored if not)
+        activation_lights_details: >
+          {{ [
+              [activation_lights[0], 'sensor.downstairs_sensor_ambient_light', states('input_number.family_room_ambient_min') | float(0), 100],
+              [activation_lights[1], 'sensor.downstairs_sensor_ambient_light', states('input_number.kitchen_ambient_min') | float(0), 100]
+             ]
+          }}
+        
+        non_activation_lights_details: >
+          {{ [
+              [non_activation_lights[0], 'sensor.office_sensor_ambient_light', states('input_number.office_ambient_min') | float(0), 100],
+              [non_activation_lights[1], 'sensor.downstairs_sensor_ambient_light', states('input_number.family_room_ambient_min') | float(0), 100],
+              [non_activation_lights[2], 'sensor.downstairs_sensor_ambient_light', states('input_number.hallway_ambient_min') | float(0), iif(is_state('light.indoor_christmas_lights', 'off'), 100, 40)]
+             ] + activation_lights_details
+          }}
     
     - if:
         - "{{ turn_on == true }}"
@@ -1225,23 +1345,44 @@ change_downstairs_lighting:
           # and otherwise they should already be on.
           then:
             - if:
-                - "{{ is_state(test_lights, 'on') or ambient_value < ambient_min }}"
+                - "{{ is_state(test_lights, 'on') or test_ambient_value < test_ambient_min }}"
               
               then:
-                - action: script.turn_on_lights_per_conditions
-                  data:
-                    light_entity: "{{ activation_lights }}"
-                    lux_entity: sensor.downstairs_sensor_ambient_light
-                    min_lux_value: "{{ states('input_number.family_room_ambient_min') | float(0) }}"
+                - repeat:
+                    for_each: "{{ activation_lights_details }}"
+                    
+                    sequence:
+                      - variables:
+                          light: "{{ repeat.item[0] }}"
+                          lux_sensor: "{{ repeat.item[1] }}"
+                          ambient_min: "{{ repeat.item[2] }}"
+                          brightness: "{{ {'brightness_pct': repeat.item[3]} }}"
+                    
+                      - action: script.turn_on_lights_per_conditions
+                        data:
+                          light_entity: "{{ light }}"
+                          light_data: "{{ brightness }}"
+                          lux_entity: "{{ lux_sensor }}"
+                          min_lux_value: "{{ ambient_min }}"
           
           # For break time and theater close include the daytime lights.
           else:
-            - action: script.turn_on_lights_per_conditions
-              data:
-                light_entity: "{{ non_activation_lights }}"
-                light_data: {'brightness_pct': 100}
-                lux_entity: sensor.downstairs_sensor_ambient_light
-                min_lux_value: "{{ states('input_number.family_room_ambient_min') | float(0) }}"
+            - repeat:
+                for_each: "{{ non_activation_lights_details }}"
+                
+                sequence:
+                  - variables:
+                      light: "{{ repeat.item[0] }}"
+                      lux_sensor: "{{ repeat.item[1] }}"
+                      ambient_min: "{{ repeat.item[2] }}"
+                      brightness: "{{ {'brightness_pct': repeat.item[3]} }}"
+                
+                  - action: script.turn_on_lights_per_conditions
+                    data:
+                      light_entity: "{{ light }}"
+                      light_data: "{{ brightness }}"
+                      lux_entity: "{{ lux_sensor }}"
+                      min_lux_value: "{{ ambient_min }}"
         
       # Turn off lights, but only if no family members are present.
       else:

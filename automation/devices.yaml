@@ -261,58 +261,93 @@
     # Turn off extended away mode (this should have happened above based on proximity ... this is a failsafe).
     - action: script.turn_off_extended_away_mode
     
-    # Turn on appropriate lights if it's dark-ish.
+    - variables:
+        
+        # Details for each indoor light to be turned on (excluding Christmas lights).
+        #
+        # 1) light entity
+        # 2) light sensor entity
+        # 3) minimum ambient lux level
+        # 4) brightness percentage (if supported; ignored if not)
+        # 5) conditional to use this light or not
+        indoor_lights: >
+          {{ [
+              ['light.office_lamp', 'sensor.office_sensor_ambient_light', states('input_number.office_ambient_min') | float(0), 100, true],
+              ['light.family_room_lamp', 'sensor.downstairs_sensor_ambient_light', states('input_number.family_room_ambient_min') | float(0), 100, is_state('input_boolean.christmas_mode', 'off')],
+              ['light.studio_hall_ceiling', 'sensor.downstairs_sensor_ambient_light', states('input_number.hallway_ambient_min') | float(0), iif(is_state('light.indoor_christmas_lights', 'off'), 100, 40), true]
+             ]
+          }}
+    
+    # Turn on appropriate indoor lights if it's dark enough according to the ambient min value for each light. The last element
+    # of each list is a conditional to include the light or not.
+    - repeat:
+        for_each: "{{ indoor_lights }}"
+        
+        sequence:
+          - variables:
+              light: "{{ repeat.item[0] }}"
+              lux_sensor: "{{ repeat.item[1] }}"
+              ambient_min: "{{ repeat.item[2] }}"
+              brightness: "{{ {'brightness_pct': repeat.item[3]} }}"
+              include: "{{ repeat.item[4] }}"
+        
+          - if:
+              - "{{ include == true }}"
+          
+            then:
+              - action: script.turn_on_lights_per_conditions
+                data:
+                  light_entity: "{{ light }}"
+                  light_data: "{{ brightness }}"
+                  lux_entity: "{{ lux_sensor }}"
+                  min_lux_value: "{{ ambient_min }}"
+    
+    # Turn on outdoor lights if it's dark enough (sun at least slightly below the horizon).
     - if:
-        - "{{ states('sensor.downstairs_sensor_ambient_light') | float(0) < states('input_number.family_room_ambient_min') | float(0) }}"
+        - condition: sun.elevation
+          options:
+            threshold:
+              type: below
+              value:
+                number: -4
       
       then:
-        
-        # Always turn on these.
         - action: light.turn_on
           target:
             entity_id:
-              - light.office_lamp
               - light.outdoor_driveway
               - light.outdoor_front_flood
+    
+    # Daytime lights were excluded earlier during Christmas mode. Turn on Christmas lights here if it's dark enough.
+    - if:
+        - condition: state
+          entity_id: input_boolean.christmas_mode
+          state: 'on'
         
-        # Daytime or Christmas lights.
-        - if:
-            - condition: state
-              entity_id: input_boolean.christmas_mode
-              state: 'off'
-          
-          then:        
-            - action: light.turn_on
-              target:
-                entity_id:
-                  - light.family_room_lamp
-                  - light.studio_hall_ceiling
-              data:
-                brightness_pct: 100
-          
-          else:
-            - action: script.turn_on_christmas_lights
-              data:
-                variables:
-                  additional_lights: daytime
+        - "{{ states('sensor.downstairs_sensor_ambient_light') | float(0) < states('input_number.family_room_ambient_min') | float(0) }}"
+      
+      then:
+        - action: script.turn_on_christmas_lights
         
-        # Studio lamp(s) if children home.
-        - if:
-            - condition: state
-              entity_id: binary_sensor.children_home
-              state: 'on'
-          
-          then:
-            - action: script.operate_preferred_studio_lights
-              data:
-                operation: 'on'
-                profile: normal
-            
-        # Start a timer to close the garage and turn off outdoor lights after a short period of time.
-        - action: timer.start
+    # Turn on studio lamp(s) if children home and it's dark enough.
+    - if:
+        - condition: state
+          entity_id: binary_sensor.children_home
+          state: 'on'
+        
+        - "{{ states('sensor.downstairs_sensor_ambient_light') | float(0) < states('input_number.studio_bedroom_ambient_min') | float(0) }}"
+      
+      then:
+        - action: script.operate_preferred_studio_lights
           data:
-            entity_id: timer.jon_arrival_cleanup
-            duration: '00:15:00'
+            operation: 'on'
+            profile: normal
+            
+    # Start a timer to close the garage and turn off outdoor lights after a short period of time.
+    - action: timer.start
+      data:
+        entity_id: timer.jon_arrival_cleanup
+        duration: '00:15:00'
     
     # Turn on family room AV system if appropriate.
     - if:
@@ -388,11 +423,6 @@
         # Lock the PC.
         - action: script.turn_on
           entity_id: script.lock_pc
-        
-        # Turn off certain plugs. These are plugs that are turned on only when needed.
-        - action: switch.turn_off
-          target:
-            entity_id: "{{ label_entities('sleeping_or_away_off') }}"
     
         # Turn off theater plugs if the theater is not in use.
         - if:
@@ -410,7 +440,13 @@
         
           then:
         
-            # Turn off all lights.
+            # Turn off certain devices, mainly plugs that are turned on only when needed. These are mixed domains,
+            # so use the generic HA turn off.
+            - action: homeassistant.turn_off
+              target:
+                entity_id: "{{ label_entities('sleeping_or_away_off') }}"
+        
+            # Turn off all non-Christmas lights.
             - action: light.turn_off
               target:
                 label_id:
@@ -418,6 +454,11 @@
                   - bedroom_lights
                   - family_room_lights
                   - kitchen_lights
+            
+            # Turn off Christmas lights.
+            # NOTE: We don't need to check if Christmas mode is on; that's a condition in the Christmas Lights Operation
+            # blueprint.
+            - action: script.turn_off_christmas_lights
             
             # Turn off all non-ceiling fans.
             - action: fan.turn_off

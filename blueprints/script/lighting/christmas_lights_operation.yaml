@@ -14,18 +14,6 @@ blueprint:
           options:
             - 'on'
             - 'off'
-    
-# NOTE: these are variables passed through scripts that use this blueprint. They are not referenced at all in those
-# scripts, but instead are specified by any automations/scripts that call those scripts.
-fields:    
-  additional_lights:
-    description: (Optional) Additional lights to turn on. This is a select, so we can adjust such lights as needed in one place.
-    default: 'none'
-    selector:
-      select:
-        options:
-          - daytime
-          - none
 
 variables:
   
@@ -46,9 +34,6 @@ variables:
     {% endif %}
     
     {{ ns.lights }}
-  
-  # Additional lights for 'daytime'.
-  additional_daytime_lights: "{{ ['light.office_lamp', 'light.studio_hall_ceiling'] }}"
 
 sequence:
     
