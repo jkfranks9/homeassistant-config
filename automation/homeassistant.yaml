@@ -1039,7 +1039,7 @@
     - variables:
         free_time: >
           {% set free_day = states('input_number.mini_todo_weekly_free_time_days') | int(0) | bitwise_and(2 ** (7 - now().isoweekday())) > 0 %}
-          {% set roving_holiday = states('sensor.easter_day') == true or states('sensor.thanksgiving_day') == true %}
+          {% set roving_holiday = is_state('binary_sensor.easter_day', 'on') or is_state('binary_sensor.thanksgiving_day', 'on') %}
           {% set special_day = now().strftime('%m-%d') in state_attr('sensor.variables', 'variables').special_days %}
           
           {{ free_day == true or roving_holiday == true or special_day == true }}
