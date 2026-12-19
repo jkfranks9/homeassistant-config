@@ -15,6 +15,10 @@ homeassistant:
   allowlist_external_dirs:
     - /config/debug_logs
 
+kasa_klap_fix:
+  username: !secret tplink_username
+  password: !secret tplink_password
+
 #========================#
 #     Included Files     #
 #========================#
