@@ -407,3 +407,39 @@
         - action: input_boolean.turn_on
           target:
             entity_id: input_boolean.salt_system_low_temperature
+
+#===========================#
+#     HVAC Vent Control     #
+#===========================#
+
+# The HVAC vent next to my bed bothers me if it's spewing cold air. Close and open it based
+# on its temperature sensor during nighttime.
+- alias: Control HVAC Vent
+  id: control_hvac_vent
+  
+  triggers:
+    - trigger: numeric_state
+      entity_id: sensor.master_bedroom_vent_1_temperature
+      below: 67
+      for:
+        seconds: 15
+      id: close
+    
+    - trigger: numeric_state
+      entity_id: sensor.master_bedroom_vent_1_temperature
+      above: 69
+      for:
+        seconds: 15
+      id: open
+  
+  conditions:
+    - condition: state
+      entity_id: input_boolean.nighttime
+      state: 'on'
+  
+  actions:
+    - action: script.operate_hvac_vent
+      data:
+        vent_entity:
+          - cover.master_bedroom_vent_1
+        position: "{{ iif(trigger.id == 'close', 0, 100) | int(0) }}"

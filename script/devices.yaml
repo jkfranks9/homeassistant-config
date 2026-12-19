@@ -239,27 +239,38 @@ close_garage_door_south:
 #     HVAC Vents     #
 #====================#
 
-open_hvac_vents:
-  alias: Open HVAC Vents
+# Change the position of one or more HVAC vents. If a list of vents is input, they are all set to the
+# same position.
+operate_hvac_vent:
+  alias: Operate HVAC Vent
   
-  use_blueprint:
-    path: devices/hvac_vent_operation.yaml
-    input:
-      vent_entity:
-        - cover.master_bedroom_vent_1
-        - cover.master_bedroom_vent_2
-      position: 100
-
-close_hvac_vents:
-  alias: Close HVAC Vents
+  fields:
+    vent_entity:
+      name: Vent Entity
+      description: List of one or more vent entity IDs.
+    
+    position:
+      name: Vent Position
+      description: Vent desired position.
+      selector:
+        number:
+          min: 0
+          max: 100
   
-  use_blueprint:
-    path: devices/hvac_vent_operation.yaml
-    input:
-      vent_entity:
-        - cover.master_bedroom_vent_1
-        - cover.master_bedroom_vent_2
-      position: 0
+  sequence:
+  
+    # Operate on all input vents.
+    - repeat:
+        for_each: "{{ vent_entity }}"
+      
+        sequence:
+          - variables:
+              vent_name: "{{ device_name(repeat.item) }}"
+        
+          - action: mqtt.publish
+            data_template:
+              topic: "zigbee2mqtt/{{ vent_name }}/set"
+              payload: "{\"position\": {{ position }}}"
 
 #====================#
 #     Tower Fans     #

@@ -593,6 +593,9 @@ establish_bedtime_environment:
     - action: script.turn_off_fan_lights
       data:
         light_entity: "{{ fan_light_entities }}"
+        
+    # Turn off Christmas lights if needed.
+    - action: script.turn_off_christmas_lights
 
 # Reset the bedtime environment in the morning. This is called by the Handle Jon Awake automation.
 reset_bedtime_environment:
@@ -642,15 +645,16 @@ modify_master:
             - wakeup
   
   sequence:
-    - variables:
-        
-        # These allow us to perform tasks for any reason without needing to use if/else or choose.
-        open_close_option: "{{ iif(reason == 'bedtime', 'open', 'close') }}"
     
     # Perform tasks for any reason.
         
     # Open or close the HVAC vents.
-    - action: script.{{ open_close_option }}_hvac_vents
+    - action: script.operate_hvac_vent
+      data:
+        vent_entity:
+          - cover.master_bedroom_vent_1
+          - cover.master_bedroom_vent_2
+        position: "{{ iif(reason == 'bedtime', 100, 0) | int(0) }}"
     
     # Perform tasks for bedtime only.
     - if:
