@@ -117,7 +117,7 @@
           {% set date = states('sensor.cpap_current_data_date') %}
           {% set sleep_dur = states('sensor.sleep_duration_display') %}
           {% set sleep_avg = states('sensor.sleep_average_display') %}
-          {% set cpap_dur = states('sensor.cpap_usage_time') %}
+          {% set cpap_dur = states('sensor.cpap_usage') %}
           {% set cpap_avg = states('sensor.cpap_average_display') %}
           {% set ahi_num = states('sensor.cpap_ahi_events_per_hour') %}
           {% set ahi_avg = states('sensor.ahi_average') %}

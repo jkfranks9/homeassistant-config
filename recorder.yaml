@@ -77,8 +77,7 @@ include:
     - sensor.cpap_average
     - sensor.cpap_score_average
     - sensor.cpap_total_myair_score
-    - sensor.cpap_usage_hours
-    - sensor.cpap_usage_minutes
+    - sensor.cpap_usage
     - sensor.downstairs_humidity
     - sensor.dryer_sensor_humidity
     - sensor.jon_s25_detected_activity
