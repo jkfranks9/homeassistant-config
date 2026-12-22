@@ -42,12 +42,12 @@ intents:
   StudioNightLightingOff:
     data:
       - sentences:
-          - "(turn off studio night (lights | lighting) | studio night (lights | lighting)) off"
+          - "(turn off [studio] night (light | lights | lighting) | [studio] night (light | lights | lighting)) off"
   
   StudioNightLightingOn:
     data:
       - sentences:
-          - "(turn on studio night (lights | lighting) | studio night (lights | lighting)) on"
+          - "(turn on [studio] night (light | lights | lighting) | [studio] night (light | lights | lighting)) on"
   
   TurnOffChristmasLights:
     data:
