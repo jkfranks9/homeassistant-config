@@ -418,26 +418,42 @@ generate_weekly_periodic_list:
               item_type: "{{ type }}"
               value: "{{ icon_tag ~ repeat.item }}"
 
-# These are inputs to the daily mini-todo list logic. They are run once a week to pick a few days for 
-# free time and exercise. The results are represented as bitmasks, where the least significant bit represents 
-# Sunday.
+# This is an input to the daily mini-todo list logic. It's run once a week to pick a few days for 
+# free time. The result is represented as a bitmask, where the least significant bit represents Sunday.
 generate_weekly_free_time_days:
   alias: Generate Weekly Free Time Days
   
-  use_blueprint:
-    path: homeassistant/generate_weekly_days.yaml
-    input:
-      weekly_days_entity: input_number.mini_todo_weekly_free_time_days
-      num_days: "{{ iif(now().day is odd, range(1, 3) | list, range(1, 4) | list) }}"
-
-generate_weekly_exercise_days:
-  alias: Generate Weekly Exercise Days
-  
-  use_blueprint:
-    path: homeassistant/generate_weekly_days.yaml
-    input:
-      weekly_days_entity: input_number.mini_todo_weekly_exercise_days
-      num_days: "{{ iif(now().day is even, range(1, 3) | list, range(1, 4) | list) }}"
+  sequence:
+    - variables:
+        num_days: "{{ iif(now().day is odd, range(1, 3) | list, range(1, 4) | list) }}"
+        days: >
+          {# Initialize variables. #}
+          {% set v = namespace(value = 0) %}
+          {% set d = namespace(days = [0, 1, 2, 3, 4, 5, 6]) %}
+          {% set l = namespace(len = d.days | length) %}
+          
+          {# Loop per the number of days. #}
+          {% for iter in num_days %}
+            
+            {# Pick a random day and update the result. #}
+            {% set idx = range(0, l.len) | random %}
+            {% set day_on = 2 ** d.days[idx] %}
+            {% set v.value = v.value | bitwise_or(day_on) %}
+            
+            {# Remove the day we just picked from the days list. #}
+            {% set d.days = d.days | reject('equalto', d.days[idx]) | list %}
+            
+            {# Decrement the days length for the next iteration. #}
+            {% set l.len = l.len - 1 %}
+          {% endfor %}
+          
+          {{ v.value }}
+          
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.mini_todo_weekly_free_time_days
+      data:
+        value: "{{ days }}"
 
 # Helper script for sending mini todo list events. Looks like the event itself cannot be a template, and I don't want to keep
 # multiple copies of choose logic everywhere.
