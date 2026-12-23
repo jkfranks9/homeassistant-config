@@ -55,11 +55,9 @@ intents:
   TowerFanOn:
     data:
       - sentences:
-          - "[(turn the | turn)] tower fan on"
-          - "turn on [the] tower fan"
+          - "([(turn the | turn)] tower fan on | turn on [the] tower fan)"
 
   TowerFanOff:
     data:
       - sentences:
-          - "[(turn the | turn)] tower fan off"
-          - "turn off [the] tower fan"
+          - "([(turn the | turn)] tower fan off | turn off [the] tower fan)"
