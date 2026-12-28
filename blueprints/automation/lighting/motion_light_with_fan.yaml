@@ -73,7 +73,6 @@ blueprint:
 
 # If motion is detected within a delay, we restart.
 mode: restart
-max_exceeded: silent
 
 # The !input tag cannot be used in templates, so assign variables to the necessary inputs.
 variables:
