@@ -32,7 +32,8 @@
     # If we're currently after solar noon (not rising) and before sunset (above horizon) then we want to enable/disable the
     # family room automations here, because Control Family Room Light Automations won't be triggered today.
     - if:
-        - "{{ is_state_attr('sun.sun', 'rising', false) and is_state('sun.sun', 'above_horizon') }}"
+        - condition: sun.is_descending
+        - condition: sun.is_up
       
       then:
         - action: automation.turn_{{ iif(toggle_operation == 'on', 'off', 'on') }}
@@ -58,7 +59,8 @@
   
   actions:
     - if:
-        - "{{ is_state_attr('sun.sun', 'rising', false) and is_state('sun.sun', 'above_horizon') }}"
+        - condition: sun.is_descending
+        - condition: sun.is_up
       
       # If we're currently after solar noon and before sunset, select the Christmas lights automation.
       # However, don't enable the Christmas lights automation itself if the all day sensor is on, because then
