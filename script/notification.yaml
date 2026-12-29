@@ -443,6 +443,14 @@ remove_manual_mobile_notification:
                 then:
                   - stop: "User asked to stop."
 
+# Send an event to trigger the Reissue Mobile Notifications automation. This is called by a button on the
+# dashboard, in case a notification to my phone failed or somehow got removed.
+reissue_mobile_notifications:
+  alias: Reissue Mobile Notifications
+  
+  sequence:
+    - event: reissue_mobile_notifications
+
 #===================#
 #     Utilities     #
 #===================#
