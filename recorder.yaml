@@ -3,7 +3,7 @@
 #==================#
 
 db_url: !secret mariadb_url
-purge_keep_days: 15
+purge_keep_days: 31
 
 # NOTES:
 # - Everything included here is in history and logbook, thus no configuration for those is required.
@@ -65,7 +65,6 @@ include:
     - binary_sensor.children_home
     - binary_sensor.jon_devices_charging
     - binary_sensor.jon_sleeping
-    - binary_sensor.master_bedroom_sleep_sensor_in_bed
     - input_boolean.office_occupied
     - input_boolean.washer_fabric_softener
     - input_number.sleep_duration
@@ -74,10 +73,10 @@ include:
     - input_select.washer_state
     - sensor.ahi_average
     - sensor.cpap_ahi_events_per_hour
-    - sensor.cpap_average
     - sensor.cpap_score_average
     - sensor.cpap_total_myair_score
     - sensor.cpap_usage
+    - sensor.cpap_usage_30_day_average
     - sensor.downstairs_humidity
     - sensor.dryer_sensor_humidity
     - sensor.jon_s25_detected_activity

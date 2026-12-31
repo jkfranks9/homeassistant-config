@@ -106,6 +106,14 @@
     - trigger: state
       entity_id: sensor.cpap_sleep_data_last_collected
       to:
+
+  conditions:
+    
+    # Weed out junk.
+    - "{{ has_value(trigger.from_state.entity_id) and has_value(trigger.to_state.entity_id) }}"
+    
+    # Ensure this only runs once per day.
+    - "{{ this.attributes.last_triggered is none or this.attributes.last_triggered < today_at() }}"
   
   actions:
             
@@ -117,7 +125,7 @@
           {% set date = states('sensor.cpap_current_data_date') %}
           {% set sleep_dur = states('sensor.sleep_duration_display') %}
           {% set sleep_avg = states('sensor.sleep_average_display') %}
-          {% set cpap_dur = states('sensor.cpap_usage') %}
+          {% set cpap_dur = states('sensor.cpap_duration_display') %}
           {% set cpap_avg = states('sensor.cpap_average_display') %}
           {% set ahi_num = states('sensor.cpap_ahi_events_per_hour') %}
           {% set ahi_avg = states('sensor.ahi_average') %}
