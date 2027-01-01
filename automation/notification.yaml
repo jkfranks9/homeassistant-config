@@ -308,6 +308,23 @@
       channel: standard
       tag: 'master_closet_sensor_battery'
 
+# Master door sensor battery is too low.
+- alias: Notify Master Door Sensor Battery Low
+  id: 'notify_master_door_sensor_battery_low'
+  
+  use_blueprint:
+    path: notification/mobile_notify.yaml
+    input:
+      trigger_type: numeric_state_below
+      entity: sensor.master_door_sensor_battery
+      numeric_notify_threshold: 15
+      numeric_clear_threshold: 50
+      enable_clear_trigger: true
+      clear_type: auto
+      message: 'Master door sensor battery needs replacing.'
+      channel: standard
+      tag: 'master_door_sensor_battery'
+
 # Attic door sensor battery is too low.
 - alias: Notify Attic Door Sensor Battery Low
   id: 'notify_attic_door_sensor_battery_low'

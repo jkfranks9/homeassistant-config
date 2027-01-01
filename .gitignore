@@ -21,6 +21,8 @@
 !blueprints/script/devices
 !blueprints/script/lighting
 !blueprints/script/theater
+!blueprints/template/
+!blueprints/template/homeassistant
 
 !custom_sentences/
 !custom_sentences/en/

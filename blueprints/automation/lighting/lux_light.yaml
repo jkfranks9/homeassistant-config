@@ -38,7 +38,7 @@ blueprint:
       selector:
         number:
           min: 100
-          max: 1000
+          max: 2000
           unit_of_measurement: lux
     
     max_lux_level:
@@ -47,7 +47,7 @@ blueprint:
       selector:
         number:
           min: 100
-          max: 1000
+          max: 2000
           unit_of_measurement: lux
           
     light_data:
@@ -83,8 +83,8 @@ variables:
   input_check_theater: !input check_theater
   input_check_christmas: !input check_christmas
 
-# Trigger on falling below the minimum threshold, rising above the maximum, or when nighttime mode
-# ends (meaning it's morning but it might still be dark).
+# Trigger on falling below the minimum threshold, rising above the maximum, or when I'm awake and the
+# master bedroom door is opened (meaning it's morning but it might still be dark).
 triggers:
   - trigger: numeric_state
     entity_id: !input lux_sensor
@@ -100,10 +100,8 @@ triggers:
     enabled: "{{ tv_trigger_type in ['onoff', 'off'] }}"
     id: turn_off
     
-  - trigger: state
-    entity_id: input_boolean.nighttime
-    from: 'on'
-    to: 'off'
+  - trigger: template
+    value_template: "{{ is_state('input_boolean.nighttime', 'off') and is_state('binary_sensor.master_door_sensor_contact_inverted', 'off') }}"
     enabled: "{{ tv_trigger_type in ['onoff', 'on'] }}"
     id: turn_on_2
 

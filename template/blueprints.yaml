@@ -1,0 +1,8 @@
+#=================================#
+#     Inverted Binary Sensors     #
+#=================================#
+
+- use_blueprint:
+    path: homeassistant/inverted_binary_sensor.yaml
+    input:
+      reference_entity: binary_sensor.master_door_sensor_contact

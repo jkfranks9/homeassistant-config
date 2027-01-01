@@ -377,36 +377,6 @@
       wifi_entity: sensor.jon_s25_wi_fi_connection
       ssid: White Rabbit
       topic_suffix: jon_phone_stationary
-
-# - alias: Toggle Mike Phone Stationary Tracker
-  # id: toggle_mike_phone_stationary_tracker
-  
-  # use_blueprint:
-    # path: devices/update_phone_tracker.yaml
-    # input:
-      # wifi_entity: sensor.mike_galaxy_wifi_connection
-      # ssid: White Rabbit
-      # topic_suffix: mike_phone_stationary
-
-# - alias: Toggle Sarah Phone Stationary Tracker
-  # id: toggle_sarah_phone_stationary_tracker
-  
-  # use_blueprint:
-    # path: devices/update_phone_tracker.yaml
-    # input:
-      # wifi_entity: sensor.sarah_pixel_wi_fi_connection
-      # ssid: White Rabbit
-      # topic_suffix: sarah_phone_stationary
-
-# - alias: Toggle David Phone Stationary Tracker
-  # id: toggle_david_phone_stationary_tracker
-  
-  # use_blueprint:
-    # path: devices/update_phone_tracker.yaml
-    # input:
-      # wifi_entity: sensor.david_s_pixel_9_pro_xl_wi_fi_connection
-      # ssid: White Rabbit
-      # topic_suffix: david_phone_stationary
   
 # Children without personal devices use NFC tags to scan in and out.
 - alias: Handle Child Tag Scan
@@ -620,13 +590,8 @@
         room: ['master']
         voice_type: tts
     
-    # I might stay in bed for a while before actually getting up, so wait until motion is detected somewhere downstairs.
-    # Note that if family members are home this can be triggered before I arise, but oh well.
-    - wait_template: >
-        {% set motion = states('binary_sensor.downstairs_motion') %}
-        {% set devices = state_attr('binary_sensor.downstairs_motion', 'devices') %}
-        {% set master = 'binary_sensor.master_bath_motion_detector_occupancy' in devices %}
-        {{ motion == 'on' and master == false }}
+    # I might stay in bed for a while before actually getting up, so wait until the door is opened.
+    - wait_template: "{{ is_state('binary_sensor.master_door_sensor_contact_inverted', 'off') }}"
     
     # Turn on island light if needed (lets me get breakfast).
     - action: script.turn_on_lights_per_conditions

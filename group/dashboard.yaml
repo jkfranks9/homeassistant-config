@@ -13,6 +13,7 @@ miscellaneous_devices:
     - binary_sensor.attic_door_sensor_contact
     - binary_sensor.back_door_sensor_contact
     - binary_sensor.master_closet_sensor_contact
+    - binary_sensor.master_door_sensor_contact_inverted
     - binary_sensor.studio_window_sensor_contact
     - binary_sensor.upstairs_entry_sensor_contact
   

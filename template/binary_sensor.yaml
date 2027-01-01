@@ -4,58 +4,6 @@
 
 - binary_sensor:
 
-    #------------------------------#
-    #   -- Presence Detection --   #
-    #------------------------------#
-    
-    # Downstairs motion detection.
-    - name: Downstairs Motion
-      unique_id: downstairs_motion
-      
-      state: "{{ iif(this.attributes.devices | length > 0, 'on', 'off') }}"
-        
-      attributes:
-        devices: >
-          {% set devices = [ 'binary_sensor.downstairs_occupancy',
-                             'binary_sensor.main_floor_occupancy',
-                             'binary_sensor.laundry_room_motion_detector_occupancy',
-                             'binary_sensor.studio_motion_detector_occupancy',
-                             'binary_sensor.master_bath_motion_detector_occupancy',
-                             'binary_sensor.office_human_sensor_presence'
-                           ] %}
-          
-          {% set ns = namespace(motion = []) %}
-            {% for device in devices %}
-              {% if is_state(device, 'on') %}
-                {% set ns.motion = ns.motion + [device] %}
-              {% endif %}
-            {% endfor %}
-          
-          {{ ns.motion }}
-    
-    # Upstairs motion detection.
-    - name: Upstairs Motion
-      unique_id: upstairs_motion
-      
-      state: "{{ iif(this.attributes.devices | length > 0, 'on', 'off') }}"
-        
-      attributes:
-        devices: >
-          {% set devices = [ 'binary_sensor.upstairs_occupancy',
-                             'binary_sensor.penthouse_bedroom_occupancy',
-                             'binary_sensor.penthouse_bath_motion_sensor_occupancy',
-                             'binary_sensor.utility_motion_sensor_occupancy'
-                           ] %}
-          
-          {% set ns = namespace(motion = []) %}
-            {% for device in devices %}
-              {% if is_state(device, 'on') %}
-                {% set ns.motion = ns.motion + [device] %}
-              {% endif %}
-            {% endfor %}
-          
-          {{ ns.motion }}
-
     #-------------------#
     #   -- Driving --   #
     #-------------------#

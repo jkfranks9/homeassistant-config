@@ -843,8 +843,8 @@
   triggers:
     
     # Trigger in the morning.
-    - trigger: time
-      at: '07:30:00'
+    - trigger: template
+      value_template: "{{ now().strftime('%H:%M:%S') > '07:30:00' and is_state('binary_sensor.master_door_sensor_contact_inverted', 'off') }}"
       id: morning
     
     # Trigger at night.
