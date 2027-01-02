@@ -616,7 +616,8 @@
                       'input_datetime.reminder_misc_poolcleaning',
                       'input_datetime.reminder_misc_rechargeclipper',
                       'input_datetime.reminder_misc_replacemicrowavecharcoalfilter',
-                      'input_datetime.reminder_misc_smokedetectors'
+                      'input_datetime.reminder_misc_smokedetectors',
+                      'input_datetime.reminder_misc_britafilter'
                      ]
       message_prefix: Misc maintenance due
       channel: standard
